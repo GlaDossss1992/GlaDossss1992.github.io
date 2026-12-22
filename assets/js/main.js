@@ -406,44 +406,47 @@
   }
 
   /* ---------- About profile switcher & film players ---------- */
-  const aboutSwitcher = document.querySelector('[data-about-switcher]');
-  if (aboutSwitcher) {
-    const panels = Array.from(aboutSwitcher.querySelectorAll('[data-about-panel]'));
-    const nextPanelBtn = aboutSwitcher.querySelector('[data-about-panel-next]');
-    const prevPanelBtn = aboutSwitcher.querySelector('[data-about-panel-prev]');
+  const aboutDeck = document.querySelector('[data-about-deck]');
+  if (aboutDeck) {
+    const pages = Array.from(aboutDeck.querySelectorAll('[data-about-page]'));
+    const nextPageBtn = aboutDeck.querySelector('[data-about-page-next]');
+    const prevPageBtn = aboutDeck.querySelector('[data-about-page-prev]');
     const filmEmbedMarkup = new Map();
-    let currentPanel = Math.max(0, panels.findIndex((panel) => panel.classList.contains('is-active')));
+    let currentPage = Math.max(0, pages.findIndex((page) => page.classList.contains('is-active')));
 
-    aboutSwitcher.querySelectorAll('[data-film-embed]').forEach((embed) => {
+    aboutDeck.querySelectorAll('[data-film-embed]').forEach((embed) => {
       filmEmbedMarkup.set(embed, embed.innerHTML);
     });
 
     const resetFilms = () => {
-      aboutSwitcher.querySelectorAll('[data-film-embed]').forEach((embed) => {
+      aboutDeck.querySelectorAll('[data-film-embed]').forEach((embed) => {
         if (embed.querySelector('iframe')) {
           embed.innerHTML = filmEmbedMarkup.get(embed) || '';
         }
       });
     };
 
-    const showPanel = (target) => {
-      if (target < 0 || target >= panels.length || target === currentPanel) return;
-      const outgoing = panels[currentPanel];
-      const incoming = panels[target];
-      aboutSwitcher.setAttribute('data-dir', target > currentPanel ? 'forward' : 'back');
-      if (outgoing.classList.contains('about-panel-film')) resetFilms();
+    const showPage = (target) => {
+      if (target < 0 || target >= pages.length || target === currentPage) return;
+      const dir = target > currentPage ? 1 : -1;
+      const outgoing = pages[currentPage];
+      const incoming = pages[target];
+      if (outgoing.classList.contains('about-page-film')) resetFilms();
+      incoming.style.setProperty('--s', String(dir));
+      void incoming.offsetWidth;
+      outgoing.style.setProperty('--s', String(-dir));
       outgoing.classList.remove('is-active');
       outgoing.setAttribute('aria-hidden', 'true');
       incoming.classList.add('is-active');
       incoming.removeAttribute('aria-hidden');
-      currentPanel = target;
-      aboutSwitcher.setAttribute('data-mode', target === 1 ? 'film' : 'profile');
+      currentPage = target;
+      aboutDeck.setAttribute('data-index', String(target));
     };
 
-    if (nextPanelBtn) nextPanelBtn.addEventListener('click', () => showPanel(currentPanel + 1));
-    if (prevPanelBtn) prevPanelBtn.addEventListener('click', () => showPanel(currentPanel - 1));
+    if (nextPageBtn) nextPageBtn.addEventListener('click', () => showPage(1));
+    if (prevPageBtn) prevPageBtn.addEventListener('click', () => showPage(0));
 
-    aboutSwitcher.addEventListener('click', (event) => {
+    aboutDeck.addEventListener('click', (event) => {
       const playButton = event.target.closest('[data-film-play]');
       if (!playButton) return;
       const embed = playButton.closest('[data-film-embed]');
