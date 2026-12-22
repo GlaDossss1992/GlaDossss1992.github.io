@@ -366,7 +366,9 @@
     const pages = aboutDeck ? Array.from(aboutDeck.querySelectorAll('[data-about-page]')) : [];
     const nextPageBtn = aboutDeck ? aboutDeck.querySelector('[data-about-page-next]') : null;
     const prevPageBtn = aboutDeck ? aboutDeck.querySelector('[data-about-page-prev]') : null;
+    const platformButtons = Array.from(aboutSection.querySelectorAll('[data-platform-choice]'));
     const filmEmbedMarkup = new Map();
+    let activePlatform = 'youtube';
     let photoIndex = Math.max(0, bgPhotos.findIndex((photo) => photo.classList.contains('is-active')));
     let photoTimer = null;
     let currentPage = Math.max(0, pages.findIndex((page) => page.classList.contains('is-active')));
@@ -421,6 +423,22 @@
       });
     };
 
+    const setPlatform = (platform) => {
+      if (platform !== 'youtube' && platform !== 'bilibili') return;
+      activePlatform = platform;
+      aboutSection.setAttribute('data-platform-mode', platform);
+      platformButtons.forEach((button) => {
+        const isActive = button.getAttribute('data-platform-choice') === platform;
+        button.classList.toggle('is-active', isActive);
+        button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+      resetFilms();
+    };
+
+    platformButtons.forEach((button) => {
+      button.addEventListener('click', () => setPlatform(button.getAttribute('data-platform-choice')));
+    });
+
     const showPage = (target) => {
       if (!aboutDeck || target < 0 || target >= pages.length || target === currentPage) return;
       const dir = target > currentPage ? 1 : -1;
@@ -447,13 +465,24 @@
       if (!playButton) return;
       const embed = playButton.closest('[data-film-embed]');
       if (!embed) return;
-      const id = embed.getAttribute('data-video-id');
       const title = embed.getAttribute('data-video-title') || 'Film';
+      let src = '';
+      if (activePlatform === 'bilibili') {
+        const bvid = embed.getAttribute('data-bilibili-bvid');
+        const aid = embed.getAttribute('data-bilibili-aid');
+        const cid = embed.getAttribute('data-bilibili-cid');
+        src = 'https://player.bilibili.com/player.html?isOutside=true&bvid=' + encodeURIComponent(bvid) +
+          '&aid=' + encodeURIComponent(aid) +
+          '&cid=' + encodeURIComponent(cid) +
+          '&p=1&autoplay=1&high_quality=1&danmaku=0';
+      } else {
+        src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(embed.getAttribute('data-youtube-id')) + '?autoplay=1&rel=0';
+      }
       embed.innerHTML = '';
       const iframe = document.createElement('iframe');
-      iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0';
-      iframe.title = title;
-      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.src = src;
+      iframe.title = title + ' — ' + (activePlatform === 'bilibili' ? 'Bilibili' : 'YouTube');
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share';
       iframe.referrerPolicy = 'strict-origin-when-cross-origin';
       iframe.allowFullscreen = true;
       embed.appendChild(iframe);
