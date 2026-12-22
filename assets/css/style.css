@@ -964,7 +964,7 @@ h2, h3, p { margin-top: 0; }
   white-space: nowrap;
 }
 .about-copy h2 { max-width: 12ch; }
-.about-copy > p {
+.about-panel > p {
   max-width: 44rem;
   margin: 1.5rem 0 2rem;
   font-size: 0.98rem;
@@ -972,6 +972,184 @@ h2, h3, p { margin-top: 0; }
   line-height: 1.8;
   color: #3a3a3a;
 }
+.about-switcher { position: relative; min-width: 0; }
+.about-panels { display: grid; }
+.about-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding-right: clamp(3rem, 4vw, 3.9rem);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(1.9rem, 0, 0);
+  transition: opacity 0.45s ease, transform 0.7s var(--ease), visibility 0s linear 0.7s;
+}
+.about-switcher[data-dir="back"] .about-panel { transform: translate3d(-1.9rem, 0, 0); }
+.about-panel.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.55s ease 0.06s, transform 0.8s var(--ease), visibility 0s linear 0s;
+}
+.about-switch-arrow {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+}
+.about-switch-arrow:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+}
+.about-switch-arrow:active { transform: translateY(-50%) scale(0.94); }
+.about-switch-arrow svg { width: 1rem; height: 1rem; display: block; }
+.about-switcher[data-mode="profile"] .about-switch-prev,
+.about-switcher[data-mode="film"] .about-switch-next {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.about-panel-film h2 { max-width: 13ch; }
+.film-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 1.8vw, 1.5rem);
+}
+.film-card {
+  min-width: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ink);
+}
+.film-embed {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+.film-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.film-facade {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+}
+.film-facade img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease), opacity 0.3s ease;
+}
+.film-facade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.28) 100%);
+  pointer-events: none;
+}
+.film-facade:hover img { transform: scale(1.035); }
+.film-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.48);
+  color: var(--white);
+  transform: translate(-50%, -50%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+.film-facade:hover .film-play {
+  background: #ffffff;
+  color: var(--ink);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+.film-play svg { width: 1.05rem; height: 1.05rem; margin-left: 0.14rem; fill: currentColor; display: block; }
+.film-runtime {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.45rem;
+  z-index: 1;
+  padding: 0.14rem 0.4rem;
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--white);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+.film-meta { padding-top: 0.7rem; }
+.film-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.7rem;
+}
+.film-meta h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.film-year {
+  flex: none;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.film-note {
+  margin: 0.45rem 0 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: #0077b6;
+}
+.film-synopsis {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 300;
+  line-height: 1.58;
+  color: #4a4a4a;
+}
+.film-links { margin-top: 1.35rem; }
+.film-links .text-link { margin-top: 0; }
 .timeline { border-top: 1px solid var(--line-strong); }
 .timeline-item {
   display: grid;
@@ -1561,6 +1739,10 @@ h2, h3, p { margin-top: 0; }
   .about-media { margin-left: 0; }
   .about-stage { height: auto; aspect-ratio: 4 / 5; }
   .about-foot { padding-left: 0; }
+  .about-panel { padding-right: 0; }
+  .about-panel .label { padding-right: 3.2rem; }
+  .about-switch-arrow { top: 0; right: 0; transform: none; }
+  .about-switch-arrow:active { transform: scale(0.94); }
   .metrics-light { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .metrics-light .metric:nth-child(2) { border-right: 0; }
   .metrics-light .metric:nth-child(1),
@@ -1686,6 +1868,8 @@ h2, h3, p { margin-top: 0; }
   .work-head h2,
   .research h2,
   .about h2 { font-size: clamp(2.3rem, 11.5vw, 3.6rem); }
+  .film-grid { grid-template-columns: 1fr; gap: 1.4rem; }
+  .film-links { margin-top: 1.5rem; }
   .project-row .media { height: clamp(500px, 76svh, 640px); }
   .card-text h3 { font-size: clamp(2rem, 9vw, 2.7rem); max-width: 15ch; }
   .other-work .card-text h3 { max-width: 16ch; }
@@ -1752,4 +1936,18 @@ h2, h3, p { margin-top: 0; }
     visibility: visible !important;
     pointer-events: auto !important;
   }
+  .about-panel {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .about-panel.is-active {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .film-facade img,
+  .film-play { transition: none !important; }
 }

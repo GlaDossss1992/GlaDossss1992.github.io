@@ -405,6 +405,62 @@
     }
   }
 
+  /* ---------- About profile switcher & film players ---------- */
+  const aboutSwitcher = document.querySelector('[data-about-switcher]');
+  if (aboutSwitcher) {
+    const panels = Array.from(aboutSwitcher.querySelectorAll('[data-about-panel]'));
+    const nextPanelBtn = aboutSwitcher.querySelector('[data-about-panel-next]');
+    const prevPanelBtn = aboutSwitcher.querySelector('[data-about-panel-prev]');
+    const filmEmbedMarkup = new Map();
+    let currentPanel = Math.max(0, panels.findIndex((panel) => panel.classList.contains('is-active')));
+
+    aboutSwitcher.querySelectorAll('[data-film-embed]').forEach((embed) => {
+      filmEmbedMarkup.set(embed, embed.innerHTML);
+    });
+
+    const resetFilms = () => {
+      aboutSwitcher.querySelectorAll('[data-film-embed]').forEach((embed) => {
+        if (embed.querySelector('iframe')) {
+          embed.innerHTML = filmEmbedMarkup.get(embed) || '';
+        }
+      });
+    };
+
+    const showPanel = (target) => {
+      if (target < 0 || target >= panels.length || target === currentPanel) return;
+      const outgoing = panels[currentPanel];
+      const incoming = panels[target];
+      aboutSwitcher.setAttribute('data-dir', target > currentPanel ? 'forward' : 'back');
+      if (outgoing.classList.contains('about-panel-film')) resetFilms();
+      outgoing.classList.remove('is-active');
+      outgoing.setAttribute('aria-hidden', 'true');
+      incoming.classList.add('is-active');
+      incoming.removeAttribute('aria-hidden');
+      currentPanel = target;
+      aboutSwitcher.setAttribute('data-mode', target === 1 ? 'film' : 'profile');
+    };
+
+    if (nextPanelBtn) nextPanelBtn.addEventListener('click', () => showPanel(currentPanel + 1));
+    if (prevPanelBtn) prevPanelBtn.addEventListener('click', () => showPanel(currentPanel - 1));
+
+    aboutSwitcher.addEventListener('click', (event) => {
+      const playButton = event.target.closest('[data-film-play]');
+      if (!playButton) return;
+      const embed = playButton.closest('[data-film-embed]');
+      if (!embed) return;
+      const id = embed.getAttribute('data-video-id');
+      const title = embed.getAttribute('data-video-title') || 'Film';
+      embed.innerHTML = '';
+      const iframe = document.createElement('iframe');
+      iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0';
+      iframe.title = title;
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      iframe.allowFullscreen = true;
+      embed.appendChild(iframe);
+    });
+  }
+
   /* ---------- Lightbox ---------- */
   const galleryImages = Array.from(document.querySelectorAll('.gallery img'));
   if (galleryImages.length) {
