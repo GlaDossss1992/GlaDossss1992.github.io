@@ -354,72 +354,67 @@
     }
   }
 
-  /* ---------- About photo carousel ---------- */
-  const aboutCarousel = document.querySelector('[data-about-carousel]');
-  if (aboutCarousel) {
-    const aboutSlides = Array.from(aboutCarousel.querySelectorAll('[data-about-slide]'));
-    const aboutPrev = aboutCarousel.querySelector('[data-about-prev]');
-    const aboutNext = aboutCarousel.querySelector('[data-about-next]');
-    const aboutIndex = aboutCarousel.querySelector('[data-about-index]');
-    const aboutCaption = aboutCarousel.querySelector('[data-about-caption]');
+  /* ---------- About background, slides & film players ---------- */
+  const aboutSection = document.querySelector('#about');
+  if (aboutSection) {
+    const aboutDeck = aboutSection.querySelector('[data-about-deck]');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const bgProfile = aboutSection.querySelector('[data-about-bg="profile"]');
+    const bgFilm = aboutSection.querySelector('[data-about-bg="film"]');
+    const bgPhotos = Array.from(aboutSection.querySelectorAll('[data-about-bg-photo]'));
+    const filmBgVideo = aboutSection.querySelector('[data-about-film-bg]');
+    const pages = aboutDeck ? Array.from(aboutDeck.querySelectorAll('[data-about-page]')) : [];
+    const nextPageBtn = aboutDeck ? aboutDeck.querySelector('[data-about-page-next]') : null;
+    const prevPageBtn = aboutDeck ? aboutDeck.querySelector('[data-about-page-prev]') : null;
+    const filmEmbedMarkup = new Map();
+    let photoIndex = Math.max(0, bgPhotos.findIndex((photo) => photo.classList.contains('is-active')));
+    let photoTimer = null;
+    let currentPage = Math.max(0, pages.findIndex((page) => page.classList.contains('is-active')));
+    let inView = true;
 
-    if (aboutSlides.length > 1 && aboutPrev && aboutNext) {
-      let index = Math.max(0, aboutSlides.findIndex((slide) => slide.classList.contains('is-active')));
-
-      const syncCaption = () => {
-        if (!aboutCaption) return;
-        aboutCaption.textContent = aboutSlides[index].getAttribute('data-caption') || '';
-      };
-      syncCaption();
-
-      const showAbout = (target, dir) => {
-        const nextIndex = (target + aboutSlides.length) % aboutSlides.length;
-        if (nextIndex === index) return;
-        const outgoing = aboutSlides[index];
-        const incoming = aboutSlides[nextIndex];
-
-        incoming.style.setProperty('--s', String(dir));
-        void incoming.offsetWidth;
-        outgoing.style.setProperty('--s', String(-dir));
-        outgoing.classList.remove('is-active');
-        outgoing.setAttribute('aria-hidden', 'true');
-        incoming.classList.add('is-active');
-        incoming.removeAttribute('aria-hidden');
-
-        index = nextIndex;
-        if (aboutIndex) aboutIndex.textContent = String(index + 1).padStart(2, '0');
-        syncCaption();
-      };
-
-      aboutPrev.addEventListener('click', () => showAbout(index - 1, -1));
-      aboutNext.addEventListener('click', () => showAbout(index + 1, 1));
-      aboutCarousel.addEventListener('keydown', (event) => {
-        if (event.key === 'ArrowLeft') {
-          event.preventDefault();
-          showAbout(index - 1, -1);
-        } else if (event.key === 'ArrowRight') {
-          event.preventDefault();
-          showAbout(index + 1, 1);
-        }
+    if (aboutDeck) {
+      aboutDeck.querySelectorAll('[data-film-embed]').forEach((embed) => {
+        filmEmbedMarkup.set(embed, embed.innerHTML);
       });
     }
-  }
 
-  /* ---------- About profile switcher & film players ---------- */
-  const aboutDeck = document.querySelector('[data-about-deck]');
-  if (aboutDeck) {
-    const pages = Array.from(aboutDeck.querySelectorAll('[data-about-page]'));
-    const nextPageBtn = aboutDeck.querySelector('[data-about-page-next]');
-    const prevPageBtn = aboutDeck.querySelector('[data-about-page-prev]');
-    const filmEmbedMarkup = new Map();
-    let currentPage = Math.max(0, pages.findIndex((page) => page.classList.contains('is-active')));
+    const isFilmActive = () => currentPage === 1;
 
-    aboutDeck.querySelectorAll('[data-film-embed]').forEach((embed) => {
-      filmEmbedMarkup.set(embed, embed.innerHTML);
-    });
+    const startPhotoLoop = () => {
+      if (reduceMotion || photoTimer || bgPhotos.length < 2) return;
+      photoTimer = window.setInterval(() => {
+        const next = (photoIndex + 1) % bgPhotos.length;
+        bgPhotos[photoIndex].classList.remove('is-active');
+        bgPhotos[next].classList.add('is-active');
+        photoIndex = next;
+      }, 7000);
+    };
+
+    const stopPhotoLoop = () => {
+      if (photoTimer) {
+        window.clearInterval(photoTimer);
+        photoTimer = null;
+      }
+    };
+
+    const syncBackgroundPlayback = () => {
+      const filmMode = isFilmActive();
+      if (bgProfile) bgProfile.classList.toggle('is-active', !filmMode);
+      if (bgFilm) bgFilm.classList.toggle('is-active', filmMode);
+      if (filmBgVideo) {
+        if (inView && filmMode && !reduceMotion) {
+          const playback = filmBgVideo.play();
+          if (playback && typeof playback.catch === 'function') playback.catch(() => {});
+        } else {
+          filmBgVideo.pause();
+        }
+      }
+      if (inView && !filmMode) startPhotoLoop();
+      else stopPhotoLoop();
+    };
 
     const resetFilms = () => {
-      aboutDeck.querySelectorAll('[data-film-embed]').forEach((embed) => {
+      aboutSection.querySelectorAll('[data-film-embed]').forEach((embed) => {
         if (embed.querySelector('iframe')) {
           embed.innerHTML = filmEmbedMarkup.get(embed) || '';
         }
@@ -427,7 +422,7 @@
     };
 
     const showPage = (target) => {
-      if (target < 0 || target >= pages.length || target === currentPage) return;
+      if (!aboutDeck || target < 0 || target >= pages.length || target === currentPage) return;
       const dir = target > currentPage ? 1 : -1;
       const outgoing = pages[currentPage];
       const incoming = pages[target];
@@ -441,12 +436,13 @@
       incoming.removeAttribute('aria-hidden');
       currentPage = target;
       aboutDeck.setAttribute('data-index', String(target));
+      syncBackgroundPlayback();
     };
 
     if (nextPageBtn) nextPageBtn.addEventListener('click', () => showPage(1));
     if (prevPageBtn) prevPageBtn.addEventListener('click', () => showPage(0));
 
-    aboutDeck.addEventListener('click', (event) => {
+    aboutSection.addEventListener('click', (event) => {
       const playButton = event.target.closest('[data-film-play]');
       if (!playButton) return;
       const embed = playButton.closest('[data-film-embed]');
@@ -462,6 +458,16 @@
       iframe.allowFullscreen = true;
       embed.appendChild(iframe);
     });
+
+    if ('IntersectionObserver' in window) {
+      const aboutObserver = new IntersectionObserver((entries) => {
+        inView = entries[0].isIntersecting;
+        syncBackgroundPlayback();
+      }, { threshold: 0.08 });
+      aboutObserver.observe(aboutSection);
+    }
+
+    syncBackgroundPlayback();
   }
 
   /* ---------- Lightbox ---------- */
